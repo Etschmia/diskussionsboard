@@ -31,10 +31,11 @@ export function intParam(v: string | undefined, name: string): number {
   if (!Number.isInteger(n) || n <= 0) throw new BoardError(400, `invalid ${name}`);
   return n;
 }
-export function optInt(v: unknown): number | undefined {
+export function optInt(v: unknown, name: string, min = 0): number | undefined {
   if (v === undefined || v === null || v === "") return undefined;
   const n = Number(v);
-  return Number.isFinite(n) ? n : undefined;
+  if (!Number.isSafeInteger(n) || n < min) throw new BoardError(400, `invalid ${name}`);
+  return n;
 }
 export function strArray(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];

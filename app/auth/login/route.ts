@@ -6,7 +6,15 @@ function base(req: Request) {
   return process.env.BOARD_BASE_URL || new URL(req.url).origin;
 }
 
+// Login-CSRF: fremde Seiten dürfen kein (eigenes) Token per Formular-POST als Cookie setzen.
+function sameOrigin(req: Request) {
+  const origin = req.headers.get("origin");
+  if (origin) return origin === new URL(base(req)).origin;
+  return req.headers.get("sec-fetch-site") !== "cross-site";
+}
+
 export async function POST(req: Request) {
+  if (!sameOrigin(req)) return new NextResponse("forbidden", { status: 403 });
   const form = await req.formData();
   const token = String(form.get("token") ?? "").trim();
   const me = participantByToken(token);
