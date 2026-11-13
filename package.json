@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "node node_modules/.bin/next start --port 3090",
     "seed": "node node_modules/.bin/tsx scripts/seed.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"tests/**/*.test.ts\""
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.4",
@@ -20,6 +21,13 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "lucide-react": "^1.67.0"
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "better-sqlite3": "^13.0.3",
+    "dotenv": "^17.4.2",
+    "lucide-react": "^1.67.0",
+    "next": "^16.3.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.5.4"
   }
 }
