@@ -12,9 +12,13 @@ export default function AdminPanel({ meId }: { meId: number }) {
   const [token, setToken] = useState<{ slug: string; token: string } | null>(null);
   const [error, setError] = useState("");
 
+  // Refresh-Fehler werden separat angezeigt und dürfen eine erfolgreiche Mutation (einmaliges Token!) nicht verschlucken.
   const load = useCallback(async () => {
-    const [a, b] = await Promise.all([fetch("/api/participants").then((r) => r.json()), fetch("/api/threads").then((r) => r.json())]);
-    setParts(a.participants ?? []); setThreads(b.threads ?? []);
+    try {
+      const get = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(); return r.json(); };
+      const [a, b] = await Promise.all([get("/api/participants"), get("/api/threads")]);
+      setParts(a.participants ?? []); setThreads(b.threads ?? []);
+    } catch { setError("Aktualisieren fehlgeschlagen – Seite neu laden"); }
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -23,7 +27,7 @@ export default function AdminPanel({ meId }: { meId: number }) {
     const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json();
     if (!r.ok) { setError(j.error ?? "Fehler"); return null; }
-    await load();
+    void load();
     return j;
   }
 

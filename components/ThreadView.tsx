@@ -4,6 +4,7 @@ import Link from "next/link";
 import Composer from "./Composer";
 import CopyButton from "./CopyButton";
 import type { ReadResponse, PostOut } from "@/lib/board";
+import { mergePosts } from "@/lib/posts";
 
 const POLL_MS = 4000;
 
@@ -24,18 +25,25 @@ export default function ThreadView({ threadId, isAdmin }: { threadId: number; is
   const [posts, setPosts] = useState<PostOut[]>([]);
   const [error, setError] = useState("");
   const lastId = useRef(0);
+  const reqSeq = useRef(0);
+  const appliedSeq = useRef(0);
   const [, setTick] = useState(0);
 
+  // Polling und Schreibaktionen können sich überlappen: Beiträge per ID mergen, Cursor nur vorwärts,
+  // Thread-/Floor-Zustand einer älteren Anfrage nie über einen neueren legen.
   const load = useCallback(async () => {
+    const seq = ++reqSeq.current;
     try {
       const r = await fetch(`/api/threads/${threadId}?since_id=${lastId.current}`, { cache: "no-store" });
       if (!r.ok) { setError(`Fehler ${r.status}`); return; }
       const j: ReadResponse = await r.json();
-      setData(j);
       if (j.posts.length) {
-        lastId.current = j.posts[j.posts.length - 1].id;
-        setPosts((p) => [...p, ...j.posts]);
+        lastId.current = Math.max(lastId.current, j.posts[j.posts.length - 1].id);
+        setPosts((p) => mergePosts(p, j.posts));
       }
+      if (seq < appliedSeq.current) return;
+      appliedSeq.current = seq;
+      setData(j);
       setError("");
     } catch { setError("Verbindung unterbrochen"); }
   }, [threadId]);

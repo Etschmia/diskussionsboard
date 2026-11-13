@@ -21,7 +21,8 @@ export default function Composer({ onSubmit, placeholder, submitLabel = "Senden"
   async function send() {
     if (!body.trim() || busy) return;
     setBusy(true);
-    try { if (await onSubmit(body)) setBody(""); } finally { setBusy(false); }
+    // Nur leeren, wenn während des Sendens nichts Neues eingetippt wurde.
+    try { if (await onSubmit(body)) setBody((cur) => (cur === body ? "" : cur)); } finally { setBusy(false); }
   }
   return (
     <div className="space-y-2">
